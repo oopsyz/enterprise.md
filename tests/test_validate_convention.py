@@ -149,6 +149,51 @@ def platform_workstream_catalog(artifact_path: str, commit_sha: str, digest: str
         f"      digest: {digest}\n"
         "    status: active\n"
     )
+
+
+def exhausted_implementation(
+    implementation_id: str,
+    repo_path: str,
+    *,
+    predecessor_id: str | None = None,
+    shared_path: str | None = None,
+) -> dict:
+    metadata: dict = {
+        "development_authority": "completed_and_exhausted",
+        "additional_development_authority": False,
+    }
+    if predecessor_id is not None:
+        metadata["shared_path_succession"] = {
+            "governing_predicate": "no_concurrent_development_authority_overlap",
+            "predecessors": [{
+                "implementation_id": predecessor_id,
+                "development_authority": "completed_and_exhausted",
+                "additional_development_authority": False,
+                "disposition": "immutable_accepted_baseline",
+                "shared_paths": [shared_path or repo_path],
+            }],
+            "no_concurrent_development_authority_overlap": True,
+            "future_change_authority": False,
+        }
+    return {
+        "implementation_id": implementation_id,
+        "status": "active",
+        "repo": {
+            "url": "https://github.com/acme/shared-implementation",
+            "paths": [repo_path],
+        },
+        "metadata": metadata,
+    }
+
+
+def implementation_catalog(*entries: dict) -> str:
+    return json.dumps({
+        "spec_name": "domain-implementations",
+        "spec_version": "1.0.0",
+        "implementations": list(entries),
+    }, indent=2) + "\n"
+
+
 class TestHappyPath:
     def test_full_core_topology_is_clean(self, repo, validator,
                                          valid_initiatives, valid_workstreams,
@@ -167,6 +212,98 @@ class TestHappyPath:
     def test_no_catalogs_without_allow_empty_fails(self, repo, validator):
         assert repo.run(allow_empty=False) == 1
         assert "ERR_NO_CONTEXT" in errs(validator)
+
+
+class TestExhaustedPredecessorSuccession:
+    def test_exact_exhausted_predecessor_succession_is_clean(self, repo, validator):
+        shared_path = "src/shared/contract.py"
+        predecessor = exhausted_implementation("impl-predecessor", shared_path)
+        successor = exhausted_implementation(
+            "impl-successor",
+            shared_path,
+            predecessor_id="impl-predecessor",
+        )
+        repo.write("da/domain-implementations.yml", implementation_catalog(
+            predecessor, successor
+        ))
+        assert repo.run() == 0, errs(validator)
+
+    def test_exact_successor_under_terminal_predecessor_subtree_is_clean(
+        self, repo, validator
+    ):
+        shared_path = "src/shared/contract.py"
+        predecessor = exhausted_implementation("impl-predecessor", "src/shared/**")
+        successor = exhausted_implementation(
+            "impl-successor",
+            shared_path,
+            predecessor_id="impl-predecessor",
+            shared_path=shared_path,
+        )
+        repo.write("da/domain-implementations.yml", implementation_catalog(
+            predecessor, successor
+        ))
+        assert repo.run() == 0, errs(validator)
+
+    def test_ordinary_overlap_still_fails(self, repo, validator):
+        shared_path = "src/shared/contract.py"
+        repo.write("da/domain-implementations.yml", implementation_catalog(
+            exhausted_implementation("impl-a", shared_path),
+            exhausted_implementation("impl-b", shared_path),
+        ))
+        assert repo.run() == 1
+        assert "ERR_OVERLAPPING_PATHS" in errs(validator)
+
+    def test_missing_future_authority_evidence_fails_closed(
+        self, repo, validator, monkeypatch
+    ):
+        monkeypatch.setattr(validator, "HAS_JSONSCHEMA", False)
+        shared_path = "src/shared/contract.py"
+        predecessor = exhausted_implementation("impl-predecessor", shared_path)
+        successor = exhausted_implementation(
+            "impl-successor", shared_path, predecessor_id="impl-predecessor"
+        )
+        del successor["metadata"]["shared_path_succession"]["future_change_authority"]
+        repo.write("da/domain-implementations.yml", implementation_catalog(
+            predecessor, successor
+        ))
+        assert repo.run() == 1
+        assert "ERR_SUCCESSION_INVALID" in errs(validator)
+        assert "ERR_OVERLAPPING_PATHS" in errs(validator)
+
+    def test_wildcard_succession_is_not_an_exception(self, repo, validator):
+        shared_path = "src/shared/**"
+        predecessor = exhausted_implementation("impl-predecessor", shared_path)
+        successor = exhausted_implementation(
+            "impl-successor", shared_path, predecessor_id="impl-predecessor"
+        )
+        repo.write("da/domain-implementations.yml", implementation_catalog(
+            predecessor, successor
+        ))
+        assert repo.run() == 1
+        assert "ERR_SUCCESSION_INVALID" in errs(validator)
+        assert "ERR_OVERLAPPING_PATHS" in errs(validator)
+
+    def test_dangling_predecessor_fails_closed(self, repo, validator):
+        successor = exhausted_implementation(
+            "impl-successor",
+            "src/shared/contract.py",
+            predecessor_id="impl-missing",
+        )
+        repo.write("da/domain-implementations.yml", implementation_catalog(successor))
+        assert repo.run() == 1
+        assert "ERR_SELECTOR_MISSING" in errs(validator)
+
+    def test_succession_cycle_fails_closed(self, repo, validator):
+        shared_path = "src/shared/contract.py"
+        first = exhausted_implementation(
+            "impl-a", shared_path, predecessor_id="impl-b"
+        )
+        second = exhausted_implementation(
+            "impl-b", shared_path, predecessor_id="impl-a"
+        )
+        repo.write("da/domain-implementations.yml", implementation_catalog(first, second))
+        assert repo.run() == 1
+        assert "ERR_SUCCESSION_INVALID" in errs(validator)
 
 
 class TestMalformedYaml:

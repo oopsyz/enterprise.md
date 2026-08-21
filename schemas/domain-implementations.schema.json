@@ -80,6 +80,124 @@
       },
       "additionalProperties": true
     },
+    "exactRepoPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^*?\\[]+$",
+      "description": "Normalized repo-relative literal path; glob patterns are not permitted in succession evidence."
+    },
+    "sharedPathPredecessor": {
+      "type": "object",
+      "required": [
+        "implementation_id",
+        "development_authority",
+        "additional_development_authority",
+        "disposition",
+        "shared_paths"
+      ],
+      "properties": {
+        "implementation_id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "development_authority": {
+          "const": "completed_and_exhausted"
+        },
+        "additional_development_authority": {
+          "const": false
+        },
+        "disposition": {
+          "const": "immutable_accepted_baseline"
+        },
+        "shared_paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/exactRepoPath"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "sharedPathSuccession": {
+      "type": "object",
+      "properties": {
+        "governing_predicate": {
+          "const": "no_concurrent_development_authority_overlap"
+        },
+        "predecessors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sharedPathPredecessor"
+          }
+        },
+        "no_concurrent_development_authority_overlap": {
+          "const": true
+        },
+        "future_change_authority": {
+          "const": false
+        }
+      },
+      "if": {
+        "required": [
+          "predecessors"
+        ]
+      },
+      "then": {
+        "required": [
+          "governing_predicate",
+          "no_concurrent_development_authority_overlap",
+          "future_change_authority"
+        ]
+      },
+      "additionalProperties": true
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "development_authority": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "additional_development_authority": {
+          "type": "boolean"
+        },
+        "shared_path_succession": {
+          "$ref": "#/$defs/sharedPathSuccession"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "shared_path_succession"
+            ],
+            "properties": {
+              "shared_path_succession": {
+                "required": [
+                  "predecessors"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "development_authority",
+              "additional_development_authority"
+            ],
+            "properties": {
+              "development_authority": {
+                "const": "completed_and_exhausted"
+              },
+              "additional_development_authority": {
+                "const": false
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
     "implementation": {
       "type": "object",
       "required": [
@@ -125,6 +243,9 @@
           "items": {
             "$ref": "#/$defs/nonEmptyString"
           }
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
         }
       },
       "additionalProperties": true

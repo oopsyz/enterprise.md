@@ -26,6 +26,15 @@ spec_version: "1.0.0"
 #   valid_from, valid_to - ISO 8601 dates for active window.
 #   replaced_by          - List of implementation_ids (for split/merge/replacement).
 #
+# Exhausted-predecessor shared-path succession (optional, fail closed):
+#   metadata.shared_path_succession may exempt the same exact literal path from
+#   the non-overlap invariant only when both entries have completed_and_exhausted
+#   Development authority, no additional authority, and the successor directly
+#   names an immutable predecessor plus every exact shared path. A predecessor
+#   may cover that literal with an exact binding or terminal ancestor `/**`;
+#   successor globs and other wildcard forms remain errors. The succession must
+#   assert no concurrent overlap and future_change_authority: false.
+#
 # Traceability fields (optional, not used for routing):
 #   workstream_id        - Transient. The workstream currently handling changes to this implementation.
 #   owners               - List of team or individual owners.
@@ -34,6 +43,9 @@ spec_version: "1.0.0"
 #   No two rows may produce overlapping (canonical(repo.url), matched repo.path) bindings.
 #   paths: ["**"] may appear at most once per repo.url and cannot coexist with other rows for that url.
 #   repo.aliases participate in the invariant: no other row may overlap on any aliased URL.
+#   Narrow exception: a fully evidenced exhausted-predecessor succession may
+#   repeat an exact literal path covered by an exact or terminal `/**`
+#   predecessor binding; it grants no present or future authority.
 #
 # Failure codes (see spec Section 11):
 #   ERR_SELECTOR_MISSING | ERR_SELECTOR_AMBIGUOUS | ERR_SELECTOR_NOT_ROUTABLE |
@@ -95,3 +107,35 @@ implementations:
       aliases:
         - https://github.com/<org>/<old-repo-name>
       paths: ["**"]
+
+  # Exhausted historical succession example — exact shared path only
+  - implementation_id: payments-risk-query-predecessor
+    status: active
+    repo:
+      url: https://github.com/<org>/<succession-repo>
+      paths:
+        - services/risk/shared-contract.py
+    metadata:
+      development_authority: completed_and_exhausted
+      additional_development_authority: false
+
+  - implementation_id: payments-risk-query-successor
+    status: active
+    repo:
+      url: https://github.com/<org>/<succession-repo>
+      paths:
+        - services/risk/shared-contract.py
+    metadata:
+      development_authority: completed_and_exhausted
+      additional_development_authority: false
+      shared_path_succession:
+        governing_predicate: no_concurrent_development_authority_overlap
+        predecessors:
+          - implementation_id: payments-risk-query-predecessor
+            development_authority: completed_and_exhausted
+            additional_development_authority: false
+            disposition: immutable_accepted_baseline
+            shared_paths:
+              - services/risk/shared-contract.py
+        no_concurrent_development_authority_overlap: true
+        future_change_authority: false

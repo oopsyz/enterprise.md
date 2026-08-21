@@ -476,7 +476,7 @@ Cardinalities:
 1. **Domain to `domain_repo_url` is 1:1.** `domain_repo_url` is optional (see the governed checklist in Section 9 and the registry schema). Each registry entry that declares `domain_repo_url` has exactly one governance home for that `domain_id`.
 2. **Many domains MAY share one `domain_repo_url` (N:1).** Several `domain_id` entries MAY point at the same governance repository (a shared-governance-repo topology, where many domains' `DOMAIN.md`/`AGENTS.md` live in one repository). This is permitted; `domain_repo_url` is not subject to a uniqueness invariant. Each domain still resolves to its own `domain_entrypoint` within that repository.
 3. **One domain MAY have many `repo.url` (1:N).** A single `domain-implementations.yml` lists N implementations, each with its own `repo` object, so one domain can target many implementation repositories. The §5.3 example below mixes monorepo and multi-repo implementations in one catalog.
-4. **The same `repo.url` MAY repeat across implementations** when, and only when, their `repo.paths` do not overlap (the monorepo case). This is bounded by the uniqueness invariant in Section 5.3 item 9: every `(canonical(repo.url), matched path)` pair maps to exactly one `implementation_id`, where the set `{repo.url} ∪ repo.aliases` participates in the invariant. Distinct canonical URL/alias/path binding sets do not collide.
+4. **The same `repo.url` MAY repeat across implementations** when their `repo.paths` do not overlap (the monorepo case), or for the narrow exhausted-predecessor succession exception in Section 5.3 item 9. Outside that exception, every `(canonical(repo.url), matched path)` pair maps to exactly one `implementation_id`, where the set `{repo.url} ∪ repo.aliases` participates in the invariant. Distinct canonical URL/alias/path binding sets do not collide.
 
 Note: the `domain-implementations.yml` uniqueness invariants are built from `implementation_id` and the `(canonical(repo.url) ∪ repo.aliases, matched repo.path)` binding. `domain_repo_url` participates in no uniqueness invariant, which is what makes the N:1 shared-governance topology valid.
 
@@ -519,7 +519,15 @@ Some organizations keep a first-party Domain repo as the canonical architecture 
    3. `repo.aliases`: list of previous canonical URLs retained during a rename grace window. Optional. Aliases participate in the uniqueness invariant and in repo-first resolution. Implementations SHOULD enforce an alias sunset policy.
    4. `repo.entrypoint`: repo-relative file path to open after resolving the target repository. Optional. When present, MUST be a non-empty path string. Implementations SHOULD provide this field whenever deterministic file-level navigation into the target repository is required, especially for external or third-party repositories that do not follow this convention.
    5. `repo.git_ref`: branch, tag, or commit ref identifying the expected target revision. Optional. When present, MUST be a non-empty string. For external or third-party repositories with mutable default branches, implementations SHOULD prefer a release tag or commit SHA.
-9. `domain-implementations.yml` uniqueness invariant: for each entry, every pair `(canonical(repo.url), matched repo.path)` MUST map to exactly one `implementation_id`. `paths: ["*"]` may appear at most once per `repo.url` and MUST NOT coexist with other entries for the same `repo.url`. The set `{repo.url} ∪ repo.aliases` participates in the invariant; no other entry may overlap on any member of that set.
+9. `domain-implementations.yml` uniqueness invariant: for each entry, every pair `(canonical(repo.url), matched repo.path)` MUST map to exactly one `implementation_id`. `paths: ["*"]` may appear at most once per `repo.url` and MUST NOT coexist with other entries for the same `repo.url`. The set `{repo.url} ∪ repo.aliases` participates in the invariant; no other entry may overlap on any member of that set, except for the following exhausted-predecessor succession case:
+   1. The successor and `shared_paths` evidence MUST identify the same exact, normalized, repo-relative literal path. The predecessor binding MAY be that exact path or a terminal ancestor subtree pattern ending in `/**` that deterministically contains it. No other glob or partial-pattern overlap is eligible.
+   2. The successor entry MUST directly identify the predecessor and every exact shared path under `metadata.shared_path_succession.predecessors[]`; transitive inference is insufficient for an overlapping pair.
+   3. The successor and referenced predecessor catalog entries MUST each declare `metadata.development_authority: completed_and_exhausted` and `metadata.additional_development_authority: false`.
+   4. The predecessor evidence MUST repeat those authority values, declare `disposition: immutable_accepted_baseline`, and identify an existing, distinct `implementation_id` in the same catalog and canonical repository identity.
+   5. The succession object MUST declare `governing_predicate: no_concurrent_development_authority_overlap`, `no_concurrent_development_authority_overlap: true`, and `future_change_authority: false`.
+   6. Succession predecessor references MUST be unique and acyclic. Every overlapping pair MUST have one direct successor-to-predecessor relationship satisfying all of these conditions; missing, contradictory, non-terminal-wildcard, dangling, self-referential, cyclic, or incomplete evidence fails closed.
+
+   This exception records a historical, fully exhausted sequence of immutable accepted baselines. It does not grant present or future Development authority and does not permit concurrent mutation. An active future authority requires a new non-overlapping binding or a separately specified atomic authority-transfer contract; it cannot be inferred from this exception.
 10. `domain-implementations.yml` lifecycle fields (optional):
     1. `valid_from`, `valid_to`: ISO 8601 dates bounding the active window.
     2. `replaced_by`: list of `implementation_id` values identifying successor entries (for split, merge, or replacement). Referenced entries MUST exist in the catalog.
@@ -1006,6 +1014,9 @@ Validators for this convention MUST check:
 6. catalog version compatibility against Section 5.2
 7. when an accessible `change_handoff_ref` is present, exact Git-byte digest,
    handoff schema, catalog agreement, and acceptance-criterion identity
+8. every `metadata.shared_path_succession.predecessors[]` reference and its
+   exact-path, repository-identity, exhausted-authority, immutability,
+   no-concurrency, no-future-authority, uniqueness, and acyclicity evidence
 
 When the referenced repository or revision is accessible to the validator, it SHOULD also check:
 
@@ -1142,6 +1153,7 @@ Implementations that surface structured routing or validation failures MUST supp
 21. `ERR_PATTERN_INDEX_INVALID`: the effective index or a referenced document is unsafe, missing, unsupported, or malformed.
 22. `ERR_VERSION_UNSUPPORTED`: a required artifact uses an unsupported major or an extension field before its defining minor version.
 23. `ERR_PLATFORM_NOT_FOUND`: a Platform selector has no matching row in the authoritative `platform-registry.yml`.
+24. `ERR_SUCCESSION_INVALID`: an exhausted-predecessor shared-path succession declaration is dangling, cyclic, self-referential, uses an ineligible wildcard, is path-inexact or repository-inconsistent, or lacks the required fail-closed authority evidence.
 
 Companion observability guidance, including suggested failure record fields and logging patterns, is maintained in `reference/operational-guidance.md`.
 

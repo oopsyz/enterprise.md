@@ -161,6 +161,13 @@ INITIATIVE_ID
   before routing; a catalog-only check does not prove remote bytes.
 - `domain-roadmap.yml[].workstream_ids[]` → each must exist in `domain-workstreams.yml[].workstream_id`
 - `domain-roadmap.yml[].implementation_ids[]` → each must exist in `domain-implementations.yml[].implementation_id`
+- Exact shared implementation paths remain invalid unless every overlapping
+  pair carries a direct, acyclic `metadata.shared_path_succession` relationship
+  with an immutable `completed_and_exhausted` predecessor, no additional or
+  concurrent Development authority, and `future_change_authority: false`.
+  The successor path must be exact; a predecessor may cover it with that exact
+  binding or a terminal ancestor `/**`. Other wildcards and transitive-only
+  succession evidence never qualify.
 - `domain-registry.yml[].domain_entrypoint` → must be a real file path
 - `initiatives.yml[].solution_entrypoint` → must be a real file path
 - `platform-workstreams.yml[].initiative_id` -> must exist in `initiatives.yml`
@@ -558,6 +565,11 @@ Steps:
 
 Add a new implementation target to `da/{domain_id}/domain-implementations.yml`.
 
+The non-overlap invariant is fail closed. Reuse an exact literal path only to
+record a fully exhausted historical succession, using the template's
+`metadata.shared_path_succession` contract. This exception grants no present or
+future Development authority; do not use it for an active authority transfer.
+
 First ask: is this an **existing project** (open-source or third-party) or a **custom implementation** (new code)?
 
 #### Case 1: Existing project
@@ -761,6 +773,7 @@ If the user declines, skip silently — do not re-prompt.
 | `ERR_SELECTOR_AMBIGUOUS` | ID already exists in the target artifact |
 | `ERR_ENTRYPOINT_MISSING` | Referenced file path does not exist |
 | `ERR_STATUS_INACTIVE` | Entry exists but `status` is not `active` — fail-closed |
+| `ERR_SUCCESSION_INVALID` | Shared-path succession evidence is incomplete, dangling, cyclic, wildcard-based, or inconsistent |
 
 ## Decision Rule
 

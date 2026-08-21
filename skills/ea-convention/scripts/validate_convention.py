@@ -459,6 +459,272 @@ def glob_paths_overlap(left: str, right: str) -> bool:
     return left_prefix.startswith(right_prefix) or right_prefix.startswith(left_prefix)
 
 
+def is_literal_repo_path(value: str) -> bool:
+    """Return True only for an exact, normalized repo-relative path."""
+    normalized = normalize_repo_path(value)
+    if not normalized or normalized.startswith("/"):
+        return False
+    if any(part == ".." for part in normalized.split("/")):
+        return False
+    return not any(marker in normalized for marker in ("*", "?", "["))
+
+
+def repo_binding_contains_literal(binding: str, literal_path: str) -> bool:
+    """Prove an exact path is covered by an exact or terminal /** binding."""
+    normalized_binding = normalize_repo_path(binding)
+    normalized_literal = normalize_repo_path(literal_path)
+    if not is_literal_repo_path(normalized_literal):
+        return False
+    if normalized_binding == normalized_literal:
+        return True
+    if normalized_binding.endswith("/**"):
+        ancestor = normalized_binding[:-3].rstrip("/")
+        return bool(ancestor) and normalized_literal.startswith(ancestor + "/")
+    return False
+
+
+def implementation_repo_ids(artifact_path: Path, implementation: dict[str, Any]) -> list[str]:
+    repo = implementation.get("repo") or {}
+    if not isinstance(repo, dict):
+        return []
+    repo_ids = [canonical_repo_id(artifact_path, repo.get("url"))]
+    aliases = repo.get("aliases") or []
+    if isinstance(aliases, list):
+        repo_ids.extend(
+            alias.rstrip("/").lower()
+            for alias in aliases
+            if isinstance(alias, str) and alias
+        )
+    return list(dict.fromkeys(repo_ids))
+
+
+def validate_shared_path_successions(
+    implementations: list[Any], artifact_path: Path
+) -> set[tuple[int, int, str, str]]:
+    """Validate exhausted-predecessor evidence and return allowed exact overlaps.
+
+    Each returned tuple is (successor index, predecessor index, canonical repo
+    identity, exact shared path). The ordinary non-overlap invariant remains in
+    force for every binding not represented by one of these tuples.
+    """
+    index_by_id = {
+        impl.get("implementation_id"): index
+        for index, impl in enumerate(implementations)
+        if isinstance(impl, dict)
+        and isinstance(impl.get("implementation_id"), str)
+        and impl.get("implementation_id")
+    }
+    allowed: set[tuple[int, int, str, str]] = set()
+    edges: dict[str, set[str]] = defaultdict(set)
+
+    for successor_index, successor in enumerate(implementations):
+        if not isinstance(successor, dict):
+            continue
+        successor_id = successor.get("implementation_id")
+        metadata = successor.get("metadata") or {}
+        if not isinstance(metadata, dict):
+            continue
+        succession = metadata.get("shared_path_succession")
+        if not isinstance(succession, dict) or "predecessors" not in succession:
+            continue
+
+        predecessors = succession.get("predecessors")
+        if not isinstance(predecessors, list) or not predecessors:
+            err(
+                "ERR_SUCCESSION_INVALID",
+                f"implementations[{successor_index}] shared_path_succession.predecessors must be a non-empty list",
+                path=artifact_path,
+            )
+            continue
+
+        successor_evidence_valid = True
+        required_successor_evidence = (
+            (metadata.get("development_authority") == "completed_and_exhausted",
+             "metadata.development_authority must be 'completed_and_exhausted'"),
+            (metadata.get("additional_development_authority") is False,
+             "metadata.additional_development_authority must be false"),
+            (succession.get("governing_predicate") == "no_concurrent_development_authority_overlap",
+             "governing_predicate must be 'no_concurrent_development_authority_overlap'"),
+            (succession.get("no_concurrent_development_authority_overlap") is True,
+             "no_concurrent_development_authority_overlap must be true"),
+            (succession.get("future_change_authority") is False,
+             "future_change_authority must be false"),
+        )
+        for is_valid, message in required_successor_evidence:
+            if not is_valid:
+                successor_evidence_valid = False
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementations[{successor_index}] {message}",
+                    path=artifact_path,
+                )
+
+        seen_predecessors: set[str] = set()
+        for predecessor_offset, predecessor_ref in enumerate(predecessors):
+            if not isinstance(predecessor_ref, dict):
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementations[{successor_index}] predecessors[{predecessor_offset}] must be a mapping",
+                    path=artifact_path,
+                )
+                continue
+
+            predecessor_id = predecessor_ref.get("implementation_id")
+            if not isinstance(predecessor_id, str) or not predecessor_id:
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementations[{successor_index}] predecessors[{predecessor_offset}] requires implementation_id",
+                    path=artifact_path,
+                )
+                continue
+            if predecessor_id in seen_predecessors:
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementations[{successor_index}] repeats predecessor '{predecessor_id}'",
+                    path=artifact_path,
+                )
+                continue
+            seen_predecessors.add(predecessor_id)
+
+            if predecessor_id == successor_id:
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementation '{successor_id}' cannot succeed itself",
+                    path=artifact_path,
+                )
+                continue
+            predecessor_index = index_by_id.get(predecessor_id)
+            if predecessor_index is None:
+                err(
+                    "ERR_SELECTOR_MISSING",
+                    f"implementations[{successor_index}] succession references missing implementation_id '{predecessor_id}'",
+                    path=artifact_path,
+                )
+                continue
+            edges[str(successor_id)].add(predecessor_id)
+
+            predecessor = implementations[predecessor_index]
+            predecessor_metadata = predecessor.get("metadata") or {}
+            relationship_valid = successor_evidence_valid
+            required_predecessor_evidence = (
+                (isinstance(predecessor_metadata, dict)
+                 and predecessor_metadata.get("development_authority") == "completed_and_exhausted",
+                 "referenced predecessor metadata.development_authority must be 'completed_and_exhausted'"),
+                (isinstance(predecessor_metadata, dict)
+                 and predecessor_metadata.get("additional_development_authority") is False,
+                 "referenced predecessor metadata.additional_development_authority must be false"),
+                (predecessor_ref.get("development_authority") == "completed_and_exhausted",
+                 "predecessor evidence development_authority must be 'completed_and_exhausted'"),
+                (predecessor_ref.get("additional_development_authority") is False,
+                 "predecessor evidence additional_development_authority must be false"),
+                (predecessor_ref.get("disposition") == "immutable_accepted_baseline",
+                 "predecessor evidence disposition must be 'immutable_accepted_baseline'"),
+            )
+            for is_valid, message in required_predecessor_evidence:
+                if not is_valid:
+                    relationship_valid = False
+                    err(
+                        "ERR_SUCCESSION_INVALID",
+                        f"implementations[{successor_index}] predecessor '{predecessor_id}' {message}",
+                        path=artifact_path,
+                    )
+
+            shared_paths = predecessor_ref.get("shared_paths")
+            if not isinstance(shared_paths, list) or not shared_paths:
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementations[{successor_index}] predecessor '{predecessor_id}' shared_paths must be a non-empty list",
+                    path=artifact_path,
+                )
+                continue
+
+            successor_repo = successor.get("repo") or {}
+            predecessor_repo = predecessor.get("repo") or {}
+            successor_paths = {
+                normalize_repo_path(path)
+                for path in (successor_repo.get("paths") or ["*"])
+                if isinstance(path, str)
+            } if isinstance(successor_repo, dict) else set()
+            predecessor_paths = [
+                normalize_repo_path(path)
+                for path in (predecessor_repo.get("paths") or ["*"])
+                if isinstance(path, str)
+            ] if isinstance(predecessor_repo, dict) else []
+            shared_repo_ids = set(implementation_repo_ids(artifact_path, successor)).intersection(
+                implementation_repo_ids(artifact_path, predecessor)
+            )
+            if not shared_repo_ids:
+                relationship_valid = False
+                err(
+                    "ERR_SUCCESSION_INVALID",
+                    f"implementations[{successor_index}] predecessor '{predecessor_id}' does not share a canonical repo identity",
+                    path=artifact_path,
+                )
+
+            seen_shared_paths: set[str] = set()
+            for shared_path in shared_paths:
+                if not isinstance(shared_path, str) or not is_literal_repo_path(shared_path):
+                    relationship_valid = False
+                    err(
+                        "ERR_SUCCESSION_INVALID",
+                        f"implementations[{successor_index}] predecessor '{predecessor_id}' shared_paths must contain only exact repo-relative paths",
+                        path=artifact_path,
+                    )
+                    continue
+                normalized_shared_path = normalize_repo_path(shared_path)
+                if normalized_shared_path in seen_shared_paths:
+                    relationship_valid = False
+                    err(
+                        "ERR_SUCCESSION_INVALID",
+                        f"implementations[{successor_index}] predecessor '{predecessor_id}' repeats shared path '{normalized_shared_path}'",
+                        path=artifact_path,
+                    )
+                    continue
+                seen_shared_paths.add(normalized_shared_path)
+                if (normalized_shared_path not in successor_paths
+                        or not any(
+                            repo_binding_contains_literal(path, normalized_shared_path)
+                            for path in predecessor_paths
+                        )):
+                    relationship_valid = False
+                    err(
+                        "ERR_SUCCESSION_INVALID",
+                        f"implementations[{successor_index}] predecessor '{predecessor_id}' shared path '{normalized_shared_path}' must be exact in the successor and covered by an exact or terminal '/**' predecessor binding",
+                        path=artifact_path,
+                    )
+
+            if relationship_valid:
+                for shared_repo_id in shared_repo_ids:
+                    for shared_path in seen_shared_paths:
+                        allowed.add(
+                            (successor_index, predecessor_index, shared_repo_id, shared_path)
+                        )
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(implementation_id: str) -> None:
+        if implementation_id in visiting:
+            err(
+                "ERR_SUCCESSION_INVALID",
+                f"shared-path succession contains a cycle at implementation '{implementation_id}'",
+                path=artifact_path,
+            )
+            return
+        if implementation_id in visited:
+            return
+        visiting.add(implementation_id)
+        for predecessor_id in edges.get(implementation_id, set()):
+            visit(predecessor_id)
+        visiting.remove(implementation_id)
+        visited.add(implementation_id)
+
+    for implementation_id in edges:
+        visit(implementation_id)
+
+    return allowed
+
+
 def ensure_unique_ids(
     entries: list[dict[str, Any]], key: str, path: Any
 ) -> set[str]:
@@ -1030,6 +1296,9 @@ def run(root: Path, schema_dir: Path, paths: dict, explicit_paths: set,
                 implementations_raw = impl_data.get("implementations", [])
                 impl_ids = ensure_unique_ids(implementations_raw, "implementation_id", impl_path)
                 implementations = as_list(implementations_raw)
+                succession_allowances = validate_shared_path_successions(
+                    implementations, impl_path
+                )
 
                 # --- replaced_by validation ---
                 for index, impl in enumerate(implementations):
@@ -1058,15 +1327,7 @@ def run(root: Path, schema_dir: Path, paths: dict, explicit_paths: set,
                     repo_paths = repo.get("paths") or ["*"]
                     if not isinstance(repo_paths, list):
                         continue
-                    repo_ids = [canonical_repo_id(impl_path, repo.get("url"))]
-                    aliases = repo.get("aliases") or []
-                    if isinstance(aliases, list):
-                        repo_ids.extend(
-                            alias.rstrip("/").lower()
-                            for alias in aliases
-                            if isinstance(alias, str) and alias
-                        )
-                    repo_ids = list(dict.fromkeys(repo_ids))
+                    repo_ids = implementation_repo_ids(impl_path, impl)
 
                     for repo_id in repo_ids:
                         for repo_path in repo_paths:
@@ -1074,6 +1335,28 @@ def run(root: Path, schema_dir: Path, paths: dict, explicit_paths: set,
                                 continue
                             for prior_path, prior_index in bindings[repo_id]:
                                 if glob_paths_overlap(repo_path, prior_path):
+                                    normalized_repo_path = normalize_repo_path(repo_path)
+                                    normalized_prior_path = normalize_repo_path(prior_path)
+                                    succession_allowed = (
+                                        (
+                                            (index, prior_index, repo_id, normalized_repo_path)
+                                            in succession_allowances
+                                            and is_literal_repo_path(normalized_repo_path)
+                                            and repo_binding_contains_literal(
+                                                normalized_prior_path, normalized_repo_path
+                                            )
+                                        )
+                                        or (
+                                            (prior_index, index, repo_id, normalized_prior_path)
+                                            in succession_allowances
+                                            and is_literal_repo_path(normalized_prior_path)
+                                            and repo_binding_contains_literal(
+                                                normalized_repo_path, normalized_prior_path
+                                            )
+                                        )
+                                    )
+                                    if succession_allowed:
+                                        continue
                                     err("ERR_OVERLAPPING_PATHS",
                                         f"implementations[{index}] repo binding ({repo_id}, {repo_path}) overlaps implementations[{prior_index}] path '{prior_path}'",
                                         path=impl_path)
