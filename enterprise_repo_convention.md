@@ -117,6 +117,7 @@ flowchart LR
         DEntry -->|"links to"| DLocal
     end
 
+    EEntry -->|"when available"| Assessment["Assessment repository or local assessment overview"]:::artifact
     ERoute -->|"open repo"| SEntry
     SRoute -->|"open workstream context"| DEntry
     SPRoute -->|"open workstream context"| PEntry
@@ -150,6 +151,7 @@ implementation execution role and does not introduce `DEV.md`.
 5. When routing catalogs exist, downstream target information MUST be maintained in the canonical YAML catalogs. Entrypoints MAY include lightweight navigation links, but SHOULD avoid duplicating exhaustive downstream mappings to prevent drift.
 6. If no upstream level exists, the Parent section MUST state `Not applicable`.
 7. Agents MUST start with `AGENTS.md`. `AGENTS.md` MUST instruct agents to always read the repository's level entrypoint (`ENTERPRISE.md`, `SOLUTION.md`, `DOMAIN.md`, or `PLATFORM.md`) for architectural context and navigation. The canonical instruction form is: `Always read <LEVEL>.md`.
+8. When an enterprise assessment exists, `ENTERPRISE.md` SHOULD link to its overview from Read First. Use the overview in the assessment repository when it is maintained separately, or a relative link when it is maintained locally. The assessment provides evidence for decisions about enterprise structure, domain boundaries, and candidate initiatives.
 
 Implementation references:
 
@@ -252,6 +254,7 @@ Purpose: Enterprise portfolio entrypoint.
 
 ## Read First
 1. This file — enterprise context and navigation
+2. [Enterprise assessment](https://example.org/enterprise-assessment) — current state, gaps, and recommendations
 
 ## Parent
 Not applicable
