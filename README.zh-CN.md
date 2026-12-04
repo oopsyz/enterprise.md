@@ -115,6 +115,7 @@ Core 和 Governed 的实现必须至少提供一种确定性的引导发现机�
 
 1. 阅读[完整提案](enterprise_repo_convention.zh-CN.md)。
 2. 判断你是只需要 Layer A，还是需要 `Core` / `Governed` 一致性档位。
+   如果企业跟踪归属尚未明确的应用，请在 `ENTERPRISE.md` 中链接到相应视图。也可从现有应用清单筛选出该视图。如需新建，可以使用[可选的应用清单模板](skills/ea-convention/templates/application-inventory.md.template)。
 3. 从 [skills/ea-convention/templates/](skills/ea-convention/templates/) 获取相关起始文件到你的仓库中，或通过 `ea-convention` skill 自动生成。
 4. 如果你采用的是 `Core` 或 `Governed` 档位，请定义引导发现机制（例如 `ENTERPRISE_REPO_URL` 环境变量、启动参数，或类似 `https://config.example.com/enterprise-catalog` 的固定发现端点）。
 5. 将占位符替换为你组织的真实数据，并将路由数据保存在规范 YAML 目录中。

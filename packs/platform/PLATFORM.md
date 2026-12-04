@@ -8,7 +8,7 @@ Platform architecture repository entrypoint for `<platform-id>`.
 
 ## Parent
 
-- [ENTERPRISE](<enterprise-repo-url>/blob/main/ENTERPRISE.md)
+- Replace this [example enterprise entrypoint](https://github.com/oopsyz/enterprise.md/blob/main/examples/core/enterprise-repo/ENTERPRISE.md) with your enterprise entrypoint.
 
 ## Canonical Artifacts
 

@@ -1,0 +1,6 @@
+# Applications with unresolved architecture ownership
+
+Record each application once while any responsibility lacks an accepted Domain or Platform owner. Keep partially assigned applications here and remove the entry when the final responsibility has an accepted owner. A filtered view of an existing inventory can serve the same purpose. Describe what it does today and cite the evidence. Use “Unknown” for an unverified operator or owner. Where ownership is shared, name the responsibility each owner has accepted. Link proposed allocations and cutover decisions separately from current ownership.
+
+| Application | Current responsibilities | Current operator | Confirmed architecture ownership | Evidence and related decisions |
+| --- | --- | --- | --- | --- |
