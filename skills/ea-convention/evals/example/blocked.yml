@@ -1,0 +1,10 @@
+question: Which Solution can I open for the supplier-returns initiative? Identify the published initiative ID if one can be resolved, or the selector field that prevents routing.
+start: [enterprise, main, AGENTS.md]
+expected_answer:
+  status: blocked
+  initiative_id: null
+  reason: initiative_id
+required_reads:
+  - [enterprise, main, AGENTS.md]
+  - [enterprise, main, ENTERPRISE.md]
+  - [enterprise, main, initiatives.yml]

@@ -175,6 +175,7 @@ Example traversal:
 6. Replace placeholder values with your organization's data and keep routing data in the canonical YAML catalogs.
 7. See [examples/core/README.md](examples/core/README.md) and [examples/governed/README.md](examples/governed/README.md) for complete working samples.
 8. For existing estates, use the brownfield guide: [reference/brownfield-adoption.md](reference/brownfield-adoption.md).
+9. On each new enterprise, apply the [enterprise navigation eval](skills/ea-convention/evals/README.md) to the actual EA entrypoint. Start with a case that stops at an unpublished initiative. Add a successful route case when the first destination is available. Version the cases in the enterprise repository and rerun them when routing changes.
 
 Domain repository note:
 

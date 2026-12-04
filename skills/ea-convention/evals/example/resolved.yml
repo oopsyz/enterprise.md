@@ -1,0 +1,17 @@
+question: Where would I change how an order is confirmed? Identify the initiative, owning domain and implementation. Verify the implementation entrypoint.
+start: [enterprise, main, AGENTS.md]
+expected_answer:
+  status: resolved
+  initiative_id: order-renewal
+  domain_id: orders
+  implementation_id: order-api
+required_reads:
+  - [enterprise, main, AGENTS.md]
+  - [enterprise, main, ENTERPRISE.md]
+  - [enterprise, main, initiatives.yml]
+  - [https://example.org/order-solution, design-v1, SOLUTION.md]
+  - [https://example.org/order-solution, design-v1, domain-workstreams.yml]
+  - [https://example.org/orders, poc-v1, inputs/confirmation.md]
+  - [https://example.org/orders, poc-v1, DOMAIN.md]
+  - [https://example.org/orders, poc-v1, implementations.yml]
+  - [https://example.org/order-api, api-v1, README.md]

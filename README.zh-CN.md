@@ -114,6 +114,7 @@ Core 和 Governed 的实现必须至少提供一种确定性的引导发现机�
 ## 快速开始
 
 1. 阅读[完整提案](enterprise_repo_convention.zh-CN.md)。
+   每次建立新企业时，请按照[企业导航评测指南](skills/ea-convention/evals/README.md)检验实际 EA 入口。先验证遇到未发布的举措时能否正确停止。首条路由可用后，再添加成功导航的用例，并将用例纳入企业仓库的版本控制。
 2. 判断你是只需要 Layer A，还是需要 `Core` / `Governed` 一致性档位。
    如果企业跟踪归属尚未明确的应用，请在 `ENTERPRISE.md` 中链接到相应视图。也可从现有应用清单筛选出该视图。如需新建，可以使用[可选的应用清单模板](skills/ea-convention/templates/application-inventory.md.template)。
 3. 从 [skills/ea-convention/templates/](skills/ea-convention/templates/) 获取相关起始文件到你的仓库中，或通过 `ea-convention` skill 自动生成。
