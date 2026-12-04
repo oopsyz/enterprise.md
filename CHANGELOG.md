@@ -8,6 +8,8 @@ The format is loosely based on Keep a Changelog, with project-level draft/spec r
 
 ### Added
 
+- Optional Layer A application inventory for tracking systems with outstanding Domain or Platform ownership decisions. See [§3.2 of the convention](enterprise_repo_convention.md#32-entrypoint-rules).
+
 - Platform as a durable repository and architecture ownership boundary parallel
   to Domain downstream of Solution, covering operational integration through
   `PLATFORM.md`, stable `platform_id`, `interface_id` references, and operated

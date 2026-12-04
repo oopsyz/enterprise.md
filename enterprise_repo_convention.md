@@ -152,6 +152,7 @@ implementation execution role and does not introduce `DEV.md`.
 6. If no upstream level exists, the Parent section MUST state `Not applicable`.
 7. Agents MUST start with `AGENTS.md`. `AGENTS.md` MUST instruct agents to always read the repository's level entrypoint (`ENTERPRISE.md`, `SOLUTION.md`, `DOMAIN.md`, or `PLATFORM.md`) for architectural context and navigation. The canonical instruction form is: `Always read <LEVEL>.md`.
 8. When an enterprise assessment exists, `ENTERPRISE.md` SHOULD link to its overview from Read First. Use the overview in the assessment repository when it is maintained separately, or a relative link when it is maintained locally. The assessment provides evidence for decisions about enterprise structure, domain boundaries, and candidate initiatives.
+9. An enterprise MAY maintain a view of applications with unresolved architecture ownership. When this view exists, `ENTERPRISE.md` SHOULD link to it. Include an application while at least one responsibility lacks an accepted Domain or Platform owner. Remove it from the view once all responsibilities have accepted owners. An enterprise MAY provide this view by filtering an existing inventory. An inventory entry alone MUST NOT be used to select a delivery target or authorize work.
 
 Implementation references:
 
@@ -255,6 +256,7 @@ Purpose: Enterprise portfolio entrypoint.
 ## Read First
 1. This file — enterprise context and navigation
 2. [Enterprise assessment](https://example.org/enterprise-assessment) — current state, gaps, and recommendations
+3. [Applications with unresolved ownership](architecture/enterprise/application-inventory.md) — include when available
 
 ## Parent
 Not applicable
@@ -1037,6 +1039,7 @@ Companion operational guidance, including CI realization patterns and observabil
 |---|---|---|
 | `AGENTS.md` | repository owners | repo-local agent behavior contract |
 | `ENTERPRISE.md` | EA | enterprise context entrypoint |
+| Application inventory (optional) | EA | Track applications until every responsibility has an accepted Domain or Platform owner. |
 | `SOLUTION.md` | SA | solution context entrypoint |
 | `DOMAIN.md` | DA | domain context entrypoint |
 | `PLATFORM.md` | Platform Architecture / Platform Engineering / SRE | durable Platform and operational integration context entrypoint |

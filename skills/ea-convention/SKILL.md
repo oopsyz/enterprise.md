@@ -25,6 +25,7 @@ files when creating convention artifacts — never use ad-hoc content.
 | Template file | Used for |
 | --- | --- |
 | `ENTERPRISE.md.template` | EA entrypoint |
+| `application-inventory.md.template` | Optional enterprise application inventory |
 | `SOLUTION.md.template` | SA entrypoint |
 | `DOMAIN.md.template` | DA domain entrypoint |
 | `PLATFORM.md.template` | Platform/SRE entrypoint |
@@ -333,8 +334,9 @@ Steps:
    - `ea/CLAUDE.md` ← `CLAUDE.ea.md.template`
    - `ea/architecture/portfolio/initiatives.yml` ← `initiatives.yml.template` (set `initiatives: []`, strip examples)
    - `ea/architecture/enterprise/domain-registry.yml` ← `domain-registry.yml.template` (set `domains: []`, strip examples)
-3. Confirm completion and tell the user their next steps: ADD DOMAIN, then ADD INITIATIVE.
-4. Run the **Post-Scaffold Git Workflow**.
+3. If the enterprise maintains an unresolved-ownership view, link it from Read First in `ea/ENTERPRISE.md`. Use a filtered view when the enterprise already maintains a complete application catalog. Keep one entry while any responsibility lacks an accepted Domain or Platform owner. Remove the entry from this view once all responsibilities have accepted owners. If the adopter requests a standalone inventory, create it from `application-inventory.md.template` and link the created file. The reference path relative to the enterprise entrypoint is `architecture/enterprise/application-inventory.md`. Otherwise omit the inventory and its link.
+4. Confirm completion and tell the user their next steps: ADD DOMAIN, then ADD INITIATIVE.
+5. Run the **Post-Scaffold Git Workflow**.
 
 ---
 
@@ -462,8 +464,9 @@ Required fields:
 - `name`: human-readable name
 - `status`: `active` or `inactive`
 - `owner`: team or role name
-- `domain_repo_url`: URL of the domain repo
-- `domain_entrypoint`: path to `DOMAIN.md`
+- `entry_type`: `domain` for a Domain-only entry in a 2.x registry
+
+For a routable Domain, record `domain_repo_url`, the repository-relative `domain_entrypoint`, and `domain_git_ref`. Use a routable status and a Git target accessible to the intended consumer. A workstation-local rehearsal can use a local Git URL. For ownership-only registration, use an inactive entry and omit the repository binding if the home is unknown.
 
 Steps:
 
@@ -477,8 +480,9 @@ Steps:
    - `da/{domain_id}/AGENTS.md` ← `AGENTS.da.md.template`
    - `da/{domain_id}/CLAUDE.md` ← `CLAUDE.da.md.template`
    - `da/{domain_id}/domain-implementations.yml` ← `domain-implementations.yml.template` (set `implementations: []`, strip examples)
-7. If **separate repo**: skip scaffolding. Warn that `domain_entrypoint` must exist in the target repo before VALIDATE will pass.
-8. Run the **Post-Scaffold Git Workflow** (applies in both cases, since `domain-registry.yml` was modified).
+7. For a separate repository, use the Domain entrypoint in that repository. Run VALIDATE against the updated catalog.
+8. For a requested route, start at the enterprise entrypoint, open its registry, select the Domain by ID, check its routing status, and read its declared entrypoint from the recorded Git target at the recorded revision. Use committed content. Report the verified destination or the exact unresolved step. For an ownership-only entry, report that ownership was recorded and routing is inactive.
+9. Run the **Post-Scaffold Git Workflow** (applies in both cases, since `domain-registry.yml` was modified).
 
 ---
 

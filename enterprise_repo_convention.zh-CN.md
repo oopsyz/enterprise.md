@@ -102,6 +102,8 @@ flowchart LR
 5. 当路由目录存在时，下游目标信息 MUST 维护在规范 YAML 目录（`initiatives.yml`、`domain-workstreams.yml`、`domain-implementations.yml`）中。入口文件 MAY 包含轻量级导航链接，但 SHOULD 避免复制详尽的下游映射，以防漂移。
 6. 如果不存在上游层级，Parent 部分 MUST 写明 `Not applicable`。
 7. Agent MUST 从 `AGENTS.md` 开始。`AGENTS.md` MUST 指示 agent 始终读取当前仓库的层级入口文件（`ENTERPRISE.md`、`SOLUTION.md` 或 `DOMAIN.md`），以获取架构上下文和导航信息。规范的指令形式为：`Always read <LEVEL>.md`。
+8. 如果企业已有架构评估，`ENTERPRISE.md` SHOULD 在 Read First 中链接到评估概览。评估材料为确定企业结构、领域边界和候选举措提供依据。
+9. 企业 MAY 维护归属尚未明确的应用视图。如果已有该视图，`ENTERPRISE.md` SHOULD 提供链接。只要应用仍有职责尚无领域或平台确认承接，就将其保留在视图中。所有职责都有明确归属后，将应用移出该视图。企业 MAY 通过筛选现有应用清单提供该视图。单凭清单记录 MUST NOT 选择交付目标或授权开展工作。
 
 实现参考：
 
@@ -155,6 +157,7 @@ Purpose: Enterprise portfolio entrypoint.
 
 ## Read First
 1. This file — enterprise context and navigation
+2. [归属尚未明确的应用](architecture/enterprise/application-inventory.md) — 已有清单时添加
 
 ## Parent
 Not applicable
@@ -531,6 +534,7 @@ implementations:
 |---|---|---|
 | `AGENTS.md` | 仓库所有者 | 仓库本地 agent 行为契约 |
 | `ENTERPRISE.md` | EA | 企业上下文入口 |
+| 应用清单（可选） | EA | 跟踪归属尚未明确的应用，直至所有职责都由领域或平台确认承接 |
 | `SOLUTION.md` | SA | 解决方案上下文入口 |
 | `DOMAIN.md` | DA | 领域上下文入口 |
 | `initiatives.yml` | EA/PMO | 企业 -> 解决方案路由 |

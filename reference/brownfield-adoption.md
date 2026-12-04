@@ -64,6 +64,16 @@ The goal is to move from best-effort navigation to deterministic routing one bou
 
 ## What To Do With Legacy Repositories
 
+### Applications with unresolved ownership
+
+Link the unresolved-ownership view of the enterprise application inventory from `ENTERPRISE.md`, or use the [optional inventory template](../skills/ea-convention/templates/application-inventory.md.template). Start with what the assessment establishes. An application can appear before its operator, repository, or Domain is known.
+
+| Application | Current responsibilities | Current operator | Confirmed architecture ownership | Evidence and related decisions |
+| --- | --- | --- | --- | --- |
+| Legacy Profile Service | Looks up profiles during live sessions and provisions devices. | Unknown | Unresolved | Application assessment, profile-service chapter. |
+
+Suppose the Runtime Domain later accepts responsibility for live-session lookup after cutover, while device provisioning is still under review. Keep one application row. Link the accepted decision and its effective condition, and link the Solution proposal for provisioning. When the final responsibility has an accepted owner, remove the application from the unresolved view. Preserve the effective cutover and any later operating changes in the relevant decision and system records. Delivery routing follows the explicit Domain or Platform catalogs described in [§5 of the convention](../enterprise_repo_convention.md#5-layer-b-routing-catalog-specification).
+
 ### External or Third-Party Repositories
 
 If the implementation repo is not owned by the team, keep the authoritative routing in the Domain repo:

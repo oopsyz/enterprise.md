@@ -7,6 +7,7 @@ EA portfolio repo entrypoint. Routes initiatives to solution repos via the Git-f
 1. This file - enterprise context and navigation
 <!-- When an enterprise assessment exists, add a visible link here to its
      overview in the assessment repository or to its local entrypoint. -->
+<!-- When available, link here to applications with unresolved Domain or Platform ownership. -->
 
 ## Parent
 
