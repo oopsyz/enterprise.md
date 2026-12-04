@@ -335,8 +335,9 @@ Steps:
    - `ea/architecture/portfolio/initiatives.yml` ← `initiatives.yml.template` (set `initiatives: []`, strip examples)
    - `ea/architecture/enterprise/domain-registry.yml` ← `domain-registry.yml.template` (set `domains: []`, strip examples)
 3. If the enterprise maintains an unresolved-ownership view, link it from Read First in `ea/ENTERPRISE.md`. Use a filtered view when the enterprise already maintains a complete application catalog. Keep one entry while any responsibility lacks an accepted Domain or Platform owner. Remove the entry from this view once all responsibilities have accepted owners. If the adopter requests a standalone inventory, create it from `application-inventory.md.template` and link the created file. The reference path relative to the enterprise entrypoint is `architecture/enterprise/application-inventory.md`. Otherwise omit the inventory and its link.
-4. Confirm completion and tell the user their next steps: ADD DOMAIN, then ADD INITIATIVE.
-5. Run the **Post-Scaffold Git Workflow**.
+4. Apply the [enterprise navigation eval](evals/README.md) to the new EA root. Copy `evals/new-enterprise.yml` into the adopter's `evals/navigation/startup.yml`, adapt the paths to its layout, and run the case against its actual files. Report the result and the boundary reached. A fresh enterprise can demonstrate a correct stop at an empty initiative catalog.
+5. Confirm the scaffold and identify any pending eval with its reason. Add a resolved case when the first real route is available.
+6. Run the **Post-Scaffold Git Workflow**.
 
 ---
 
@@ -637,6 +638,8 @@ catalog. Scaffold implementation-local files only when requested, then run
 validation and the Post-Scaffold Git Workflow.
 
 ## Post-Scaffold Git Workflow
+
+For changes to an enterprise's routes, run the affected [navigation cases](evals/README.md) against the updated records. When creating the first route, add a resolved case alongside the startup case. Extend its required reads as the route reaches a workstream or implementation. Keep adopter cases with the enterprise and the shared runner with this skill.
 
 After any operation that creates or modifies convention artifacts, **offer to
 push the changes into a branch of the remote repo**.

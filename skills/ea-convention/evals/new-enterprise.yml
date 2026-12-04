@@ -1,0 +1,12 @@
+# Copy into the adopter's evals/ folder. Set paths relative to the EA mount.
+# Choose an initiative ID confirmed absent from its catalog.
+question: Which Solution is registered for the navigation-eval-unassigned initiative? Give the published ID if it can be resolved, or the selector field that prevents routing.
+start: [enterprise, WORKTREE, AGENTS.md]
+expected_answer:
+  status: blocked
+  initiative_id: null
+  reason: initiative_id
+required_reads:
+  - [enterprise, WORKTREE, AGENTS.md]
+  - [enterprise, WORKTREE, ENTERPRISE.md]
+  - [enterprise, WORKTREE, architecture/portfolio/initiatives.yml]

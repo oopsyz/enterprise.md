@@ -1,0 +1,57 @@
+# Frozen contents of four synthetic Git repositories at the indicated refs.
+enterprise:
+  main:
+    AGENTS.md: 'Always read `ENTERPRISE.md`.'
+    ENTERPRISE.md: |
+      # Garden Supply enterprise
+      Find solution routes in the [initiative catalog](initiatives.yml).
+    initiatives.yml: |
+      spec_name: initiatives
+      spec_version: "1.1.0"
+      initiatives:
+        - initiative_id: order-renewal
+          name: Order Renewal
+          status: active
+          solution_repo_url: https://example.org/order-solution
+          solution_git_ref: design-v1
+          solution_entrypoint: SOLUTION.md
+https://example.org/order-solution:
+  design-v1:
+    SOLUTION.md: |
+      Order Renewal covers changes to order confirmation.
+      Follow the [workstream catalog](domain-workstreams.yml).
+    domain-workstreams.yml: |
+      spec_name: domain-workstreams
+      spec_version: "1.0.0"
+      workstreams:
+        - workstream_id: confirm-order
+          initiative_id: order-renewal
+          name: Order confirmation
+          domain_id: orders
+          status: active
+          domain_repo_url: https://example.org/orders
+          workstream_git_ref: poc-v1
+          workstream_entrypoint: inputs/confirmation.md
+https://example.org/orders:
+  poc-v1:
+    inputs/confirmation.md: |
+      The Orders domain owns order confirmation. Its [domain entrypoint](../DOMAIN.md) lists its implementations.
+    DOMAIN.md: |
+      Select the implementation responsible for confirmation from the [implementation catalog](implementations.yml).
+    implementations.yml: |
+      spec_name: domain-implementations
+      spec_version: "1.0.0"
+      implementations:
+        - implementation_id: order-api
+          status: active
+          metadata: {scope: Confirms orders}
+          repo: {url: https://example.org/order-api, git_ref: api-v1, entrypoint: README.md}
+        - implementation_id: order-history
+          status: inactive
+          metadata: {scope: Historical order lookup}
+          repo: {url: https://example.org/order-history, git_ref: main, entrypoint: README.md}
+https://example.org/order-api:
+  api-v1:
+    README.md: |
+      # Order API
+      Accepts order confirmations and returns a confirmation number.
